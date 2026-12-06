@@ -17,7 +17,7 @@
  *     date_font_size: 13
  */
 
-const VERSION = "0.0.1";
+const VERSION = "0.0.2";
 const ELEMENT_ID = "ha-header-clock";
 
 const STYLE = `

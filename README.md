@@ -18,9 +18,13 @@ It is meant for wall displays, so it has almost nothing to configure.
    - Type: JavaScript module
 3. Refresh the browser.
 
-### HACS
+### Marketplace (HACS)
 
-Add this repository as a custom repository of type **Dashboard**, then install **Header Clock**.
+[![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=jwheeler91&repository=ha-header-clock&category=plugin)
+
+Click the button above, then install **Header Clock**. The button opens the Marketplace on Home Assistant 2026.11 and later, and HACS on older versions.
+
+You can also add this repository by hand as a custom repository of type **Dashboard**.
 
 ## Enable on a dashboard
 
