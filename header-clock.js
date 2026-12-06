@@ -8,6 +8,10 @@
  *   header_clock: {}
  *
  * Formatting follows the user's Home Assistant profile (language and 12/24h).
+ * The date can be customised with a token pattern, e.g.
+ *
+ *   header_clock:
+ *     date_format: "dddd Do MMMM"
  */
 
 const VERSION = "0.0.1";
@@ -64,10 +68,67 @@ function hour12From(hass) {
   return undefined; // let the locale decide
 }
 
-function formatters(hass) {
+const DATE_TOKENS = /\[([^\]]*)\]|dddd|ddd|Do|DD|D|MMMM|MMM|MM|M|YYYY|YY/g;
+
+function ordinal(n) {
+  const rem100 = n % 100;
+  if (rem100 >= 11 && rem100 <= 13) return `${n}th`;
+  return n + ({ 1: "st", 2: "nd", 3: "rd" }[n % 10] || "th");
+}
+
+/**
+ * Build a date formatter from a token pattern such as "dddd D MMMM".
+ * Names come from the given language; text in [brackets] is kept as-is.
+ */
+function patternFormatter(pattern, lang, tz) {
+  const fmt = (options) =>
+    new Intl.DateTimeFormat(lang, { ...options, timeZone: tz });
+  const partOf = (formatter, type, date) =>
+    formatter.formatToParts(date).find((p) => p.type === type)?.value ?? "";
+
+  const weekdayLong = fmt({ weekday: "long" });
+  const weekdayShort = fmt({ weekday: "short" });
+  const monthLong = fmt({ month: "long" });
+  const monthShort = fmt({ month: "short" });
+  const numeric = new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "numeric",
+    year: "numeric",
+    timeZone: tz,
+  });
+
+  return {
+    format(date) {
+      const day = Number(partOf(numeric, "day", date));
+      const month = Number(partOf(numeric, "month", date));
+      const year = partOf(numeric, "year", date);
+      return pattern.replace(DATE_TOKENS, (token, literal) => {
+        if (literal !== undefined) return literal;
+        switch (token) {
+          case "dddd": return weekdayLong.format(date);
+          case "ddd": return weekdayShort.format(date);
+          case "Do": return ordinal(day);
+          case "DD": return String(day).padStart(2, "0");
+          case "D": return String(day);
+          case "MMMM": return partOf(monthLong, "month", date);
+          case "MMM": return partOf(monthShort, "month", date);
+          case "MM": return String(month).padStart(2, "0");
+          case "M": return String(month);
+          case "YYYY": return year;
+          case "YY": return year.slice(-2);
+          default: return token;
+        }
+      });
+    },
+  };
+}
+
+function formatters(hass, config) {
   const lang = hass?.locale?.language || hass?.language || navigator.language;
   const tz =
     hass?.locale?.time_zone === "server" ? hass?.config?.time_zone : undefined;
+  const datePattern =
+    typeof config.date_format === "string" ? config.date_format.trim() : "";
   return {
     time: new Intl.DateTimeFormat(lang, {
       hour: "numeric",
@@ -75,12 +136,14 @@ function formatters(hass) {
       hour12: hour12From(hass),
       timeZone: tz,
     }),
-    date: new Intl.DateTimeFormat(lang, {
-      weekday: "short",
-      day: "numeric",
-      month: "short",
-      timeZone: tz,
-    }),
+    date: datePattern
+      ? patternFormatter(datePattern, lang, tz)
+      : new Intl.DateTimeFormat(lang, {
+          weekday: "short",
+          day: "numeric",
+          month: "short",
+          timeZone: tz,
+        }),
   };
 }
 
@@ -135,10 +198,14 @@ function tick() {
   }
 
   const hass = getHass();
-  const formatKey = JSON.stringify([hass?.locale, hass?.config?.time_zone]);
+  const formatKey = JSON.stringify([
+    hass?.locale,
+    hass?.config?.time_zone,
+    config.date_format,
+  ]);
   if (formatKey !== cachedFormatKey) {
     cachedFormatKey = formatKey;
-    cachedFormatters = formatters(hass);
+    cachedFormatters = formatters(hass, config);
   }
 
   const now = new Date();
