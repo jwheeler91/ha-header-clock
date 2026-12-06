@@ -46,6 +46,8 @@ To turn it off, remove the key or set `header_clock: false`.
 | `show_date`      | `true`                     | Set to `false` to show only the time.         |
 | `time_font_size` | `22px`                     | Size of the time. A number means pixels.      |
 | `date_font_size` | `13px`                     | Size of the date. A number means pixels.      |
+| `weather_entity` | none                       | A `weather.*` entity. Shows an icon for its current condition to the right of the clock. |
+| `weather_icon_size` | `32px`                  | Size of the weather icon. A number means pixels. |
 
 Font sizes can be a number (`24`) or any CSS size (`"1.5rem"`, `"24px"`).
 
@@ -54,7 +56,10 @@ header_clock:
   date_format: "dddd Do MMMM"   # Sunday 6th December
   time_font_size: 26
   date_font_size: 14
+  weather_entity: weather.home
 ```
+
+The weather icon follows the entity's current condition (sunny, rainy and so on) and updates when the entity does. Hover over it to see the condition as text. If the entity is missing or unavailable, the icon is hidden.
 
 The header is 56px tall, so a large time with the date underneath may not fit. If you hide the date, there is room for a bigger time.
 

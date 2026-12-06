@@ -15,23 +15,37 @@
  *     show_date: true        # false shows the time only
  *     time_font_size: 22     # px, or any CSS size such as "1.5rem"
  *     date_font_size: 13
+ *     weather_entity: weather.home   # icon to the right of the clock
+ *     weather_icon_size: 32
  */
 
-const VERSION = "0.0.2";
+const VERSION = "0.0.3";
 const ELEMENT_ID = "ha-header-clock";
 
 const STYLE = `
   #${ELEMENT_ID} {
     display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    justify-content: center;
+    align-items: center;
+    gap: 10px;
     padding: 0 12px;
     line-height: 1.15;
     color: var(--app-header-text-color, var(--primary-text-color));
     white-space: nowrap;
     user-select: none;
     font-variant-numeric: tabular-nums;
+  }
+  #${ELEMENT_ID} .text {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  #${ELEMENT_ID} .weather {
+    --mdc-icon-size: 32px;
+    display: flex;
+  }
+  #${ELEMENT_ID} [hidden] {
+    display: none;
   }
   #${ELEMENT_ID} .time {
     font-size: 22px;
@@ -153,8 +167,46 @@ function formatters(hass, config) {
 function createClock() {
   const el = document.createElement("div");
   el.id = ELEMENT_ID;
-  el.innerHTML = `<div class="time"></div><div class="date"></div>`;
+  el.innerHTML = `
+    <div class="text"><div class="time"></div><div class="date"></div></div>
+    <ha-icon class="weather" hidden></ha-icon>`;
   return el;
+}
+
+/** Icons for the standard weather conditions, as Home Assistant uses them. */
+const WEATHER_ICONS = {
+  "clear-night": "mdi:weather-night",
+  cloudy: "mdi:weather-cloudy",
+  exceptional: "mdi:alert-circle-outline",
+  fog: "mdi:weather-fog",
+  hail: "mdi:weather-hail",
+  lightning: "mdi:weather-lightning",
+  "lightning-rainy": "mdi:weather-lightning-rainy",
+  partlycloudy: "mdi:weather-partly-cloudy",
+  pouring: "mdi:weather-pouring",
+  rainy: "mdi:weather-rainy",
+  snowy: "mdi:weather-snowy",
+  "snowy-rainy": "mdi:weather-snowy-rainy",
+  sunny: "mdi:weather-sunny",
+  windy: "mdi:weather-windy",
+  "windy-variant": "mdi:weather-windy-variant",
+};
+
+/** Show the icon for the weather entity's current condition, if any. */
+function updateWeather(weatherEl, hass, config) {
+  const entityId =
+    typeof config.weather_entity === "string" ? config.weather_entity : "";
+  const stateObj = entityId ? hass?.states?.[entityId] : undefined;
+  const icon = stateObj ? WEATHER_ICONS[stateObj.state] : undefined;
+
+  if (!icon) {
+    weatherEl.hidden = true;
+    return;
+  }
+  if (weatherEl.icon !== icon) weatherEl.icon = icon;
+  const label = hass.formatEntityState?.(stateObj) ?? stateObj.state;
+  if (weatherEl.title !== label) weatherEl.title = label;
+  weatherEl.hidden = false;
 }
 
 /** Where in the header the clock goes: before the action icons. */
@@ -182,15 +234,17 @@ function cssSize(value) {
 }
 
 /** Apply the size and visibility options, touching the DOM only on change. */
-function applyAppearance(clock, timeEl, dateEl, config) {
+function applyAppearance(clock, timeEl, dateEl, weatherEl, config) {
   const timeSize = cssSize(config.time_font_size);
   const dateSize = cssSize(config.date_font_size);
+  const iconSize = cssSize(config.weather_icon_size);
   const showDate = config.show_date !== false;
-  const key = JSON.stringify([timeSize, dateSize, showDate]);
+  const key = JSON.stringify([timeSize, dateSize, iconSize, showDate]);
   if (clock.dataset.appearance === key) return;
   clock.dataset.appearance = key;
   timeEl.style.fontSize = timeSize;
   dateEl.style.fontSize = dateSize;
+  weatherEl.style.setProperty("--mdc-icon-size", iconSize);
   dateEl.hidden = !showDate;
 }
 
@@ -233,7 +287,9 @@ function tick() {
 
   const timeEl = clock.querySelector(".time");
   const dateEl = clock.querySelector(".date");
-  applyAppearance(clock, timeEl, dateEl, config);
+  const weatherEl = clock.querySelector(".weather");
+  applyAppearance(clock, timeEl, dateEl, weatherEl, config);
+  updateWeather(weatherEl, hass, config);
 
   const now = new Date();
   const time = cachedFormatters.time.format(now);
