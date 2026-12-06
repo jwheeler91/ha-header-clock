@@ -11,21 +11,20 @@
  * The date can be customised with a token pattern, e.g.
  *
  *   header_clock:
- *     date_format: "dddd Do MMMM"
+ *     date_format: "ddd, Do MMMM"   # the default: Sun, 6th December
  *     show_date: true        # false shows the time only
- *     time_font_size: 22     # px, or any CSS size such as "1.5rem"
- *     date_font_size: 13
+ *     time_font_size: 24     # px, or any CSS size such as "1.5rem"
+ *     date_font_size: 12
  *     weather_entity: weather.home   # icon to the right of the clock
  *     weather_icon_size: 42
  *     weather_tap_action:            # optional, standard dashboard action
- *       action: perform-action
- *       perform_action: script.turn_on
- *       target:
- *         entity_id: script.weather_report
+ *       action: navigate
+ *       navigation_path: /lovelace/weather
  */
 
-const VERSION = "1.0.0";
+const VERSION = "1.1.0";
 const ELEMENT_ID = "ha-header-clock";
+const DEFAULT_DATE_FORMAT = "ddd, Do MMMM";
 
 const STYLE = `
   #${ELEMENT_ID} {
@@ -56,11 +55,11 @@ const STYLE = `
     display: none;
   }
   #${ELEMENT_ID} .time {
-    font-size: 22px;
+    font-size: 24px;
     font-weight: 500;
   }
   #${ELEMENT_ID} .date {
-    font-size: 13px;
+    font-size: 12px;
     opacity: 0.85;
   }
 `;
@@ -152,7 +151,7 @@ function formatters(hass, config) {
   const lang = hass?.locale?.language || hass?.language || navigator.language;
   const tz =
     hass?.locale?.time_zone === "server" ? hass?.config?.time_zone : undefined;
-  const datePattern =
+  const custom =
     typeof config.date_format === "string" ? config.date_format.trim() : "";
   return {
     time: new Intl.DateTimeFormat(lang, {
@@ -161,14 +160,7 @@ function formatters(hass, config) {
       hour12: hour12From(hass),
       timeZone: tz,
     }),
-    date: datePattern
-      ? patternFormatter(datePattern, lang, tz)
-      : new Intl.DateTimeFormat(lang, {
-          weekday: "short",
-          day: "numeric",
-          month: "short",
-          timeZone: tz,
-        }),
+    date: patternFormatter(custom || DEFAULT_DATE_FORMAT, lang, tz),
   };
 }
 

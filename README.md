@@ -42,10 +42,10 @@ To turn it off, remove the key or set `header_clock: false`.
 
 | Option           | Default                    | Description                                   |
 | ---------------- | -------------------------- | --------------------------------------------- |
-| `date_format`    | your language's short date | Token pattern for the date line.              |
+| `date_format`    | `ddd, Do MMMM`             | Token pattern for the date line, e.g. "Sun, 6th December". |
 | `show_date`      | `true`                     | Set to `false` to show only the time.         |
-| `time_font_size` | `22px`                     | Size of the time. A number means pixels.      |
-| `date_font_size` | `13px`                     | Size of the date. A number means pixels.      |
+| `time_font_size` | `24px`                     | Size of the time. A number means pixels.      |
+| `date_font_size` | `12px`                     | Size of the date. A number means pixels.      |
 | `weather_entity` | none                       | A `weather.*` entity. Shows an icon for its current condition to the right of the clock. |
 | `weather_icon_size` | `42px`                  | Size of the weather icon. A number means pixels. |
 | `weather_tap_action` | none                   | What happens when you tap the weather icon. See below. |
@@ -70,11 +70,8 @@ The weather icon follows the entity's current condition (sunny, rainy and so on)
 header_clock:
   weather_entity: weather.home
   weather_tap_action:
-    action: perform-action
-    perform_action: script.turn_on
-    target:
-      entity_id: script.weather_report
-    data: {}
+    action: navigate
+    navigation_path: /lovelace/weather
 ```
 
 | `action`         | Other keys                                   | What it does                                        |
