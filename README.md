@@ -70,11 +70,8 @@ The weather icon follows the entity's current condition (sunny, rainy and so on)
 header_clock:
   weather_entity: weather.home
   weather_tap_action:
-    action: perform-action
-    perform_action: script.turn_on
-    target:
-      entity_id: script.weather_report
-    data: {}
+    action: navigate
+    navigation_path: /lovelace/weather
 ```
 
 | `action`         | Other keys                                   | What it does                                        |
