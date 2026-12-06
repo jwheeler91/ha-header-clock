@@ -16,10 +16,15 @@
  *     time_font_size: 22     # px, or any CSS size such as "1.5rem"
  *     date_font_size: 13
  *     weather_entity: weather.home   # icon to the right of the clock
- *     weather_icon_size: 32
+ *     weather_icon_size: 42
+ *     weather_tap_action:            # optional, standard dashboard action
+ *       action: perform-action
+ *       perform_action: script.turn_on
+ *       target:
+ *         entity_id: script.weather_report
  */
 
-const VERSION = "0.0.3";
+const VERSION = "1.0.0";
 const ELEMENT_ID = "ha-header-clock";
 
 const STYLE = `
@@ -41,8 +46,11 @@ const STYLE = `
     justify-content: center;
   }
   #${ELEMENT_ID} .weather {
-    --mdc-icon-size: 32px;
+    --mdc-icon-size: 42px;
     display: flex;
+  }
+  #${ELEMENT_ID} .weather.clickable {
+    cursor: pointer;
   }
   #${ELEMENT_ID} [hidden] {
     display: none;
@@ -170,7 +178,64 @@ function createClock() {
   el.innerHTML = `
     <div class="text"><div class="time"></div><div class="date"></div></div>
     <ha-icon class="weather" hidden></ha-icon>`;
+  el.querySelector(".weather").addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    handleTapAction(el, getHass(), currentConfig);
+  });
   return el;
+}
+
+/** The configured weather_tap_action, or null when there is nothing to do. */
+function getTapAction(config) {
+  const action = config?.weather_tap_action;
+  if (!action || typeof action !== "object") return null;
+  if (!action.action || action.action === "none") return null;
+  return action;
+}
+
+function fireEvent(node, type, detail) {
+  node.dispatchEvent(
+    new CustomEvent(type, { detail, bubbles: true, composed: true })
+  );
+}
+
+/**
+ * Run the weather icon's tap action. Supports the standard dashboard action
+ * types: perform-action (or the older call-service), more-info, navigate, url.
+ */
+function handleTapAction(node, hass, config) {
+  const action = getTapAction(config);
+  if (!action || !hass) return;
+
+  switch (action.action) {
+    case "perform-action":
+    case "call-service": {
+      const service = action.perform_action || action.service;
+      if (typeof service !== "string" || !service.includes(".")) return;
+      const [domain, name] = service.split(".", 2);
+      hass.callService(
+        domain,
+        name,
+        action.data ?? action.service_data,
+        action.target
+      );
+      break;
+    }
+    case "more-info": {
+      const entityId = action.entity || config.weather_entity;
+      if (entityId) fireEvent(node, "hass-more-info", { entityId });
+      break;
+    }
+    case "navigate":
+      if (action.navigation_path) {
+        history.pushState(null, "", action.navigation_path);
+        fireEvent(window, "location-changed", { replace: false });
+      }
+      break;
+    case "url":
+      if (action.url_path) window.open(action.url_path);
+      break;
+  }
 }
 
 /** Icons for the standard weather conditions, as Home Assistant uses them. */
@@ -206,6 +271,7 @@ function updateWeather(weatherEl, hass, config) {
   if (weatherEl.icon !== icon) weatherEl.icon = icon;
   const label = hass.formatEntityState?.(stateObj) ?? stateObj.state;
   if (weatherEl.title !== label) weatherEl.title = label;
+  weatherEl.classList.toggle("clickable", getTapAction(config) !== null);
   weatherEl.hidden = false;
 }
 
@@ -250,6 +316,7 @@ function applyAppearance(clock, timeEl, dateEl, weatherEl, config) {
 
 let cachedFormatKey = null;
 let cachedFormatters = null;
+let currentConfig = null;
 
 function tick() {
   const huiRoot = findHuiRoot();
@@ -264,6 +331,7 @@ function tick() {
     existing?.remove();
     return;
   }
+  currentConfig = config;
 
   let clock = existing;
   if (!clock || !clock.isConnected) {

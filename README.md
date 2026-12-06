@@ -47,7 +47,8 @@ To turn it off, remove the key or set `header_clock: false`.
 | `time_font_size` | `22px`                     | Size of the time. A number means pixels.      |
 | `date_font_size` | `13px`                     | Size of the date. A number means pixels.      |
 | `weather_entity` | none                       | A `weather.*` entity. Shows an icon for its current condition to the right of the clock. |
-| `weather_icon_size` | `32px`                  | Size of the weather icon. A number means pixels. |
+| `weather_icon_size` | `42px`                  | Size of the weather icon. A number means pixels. |
+| `weather_tap_action` | none                   | What happens when you tap the weather icon. See below. |
 
 Font sizes can be a number (`24`) or any CSS size (`"1.5rem"`, `"24px"`).
 
@@ -60,6 +61,31 @@ header_clock:
 ```
 
 The weather icon follows the entity's current condition (sunny, rainy and so on) and updates when the entity does. Hover over it to see the condition as text. If the entity is missing or unavailable, the icon is hidden.
+
+### Weather tap action
+
+`weather_tap_action` uses the same format as a card's `tap_action`. Without it, tapping the icon does nothing.
+
+```yaml
+header_clock:
+  weather_entity: weather.home
+  weather_tap_action:
+    action: perform-action
+    perform_action: script.turn_on
+    target:
+      entity_id: script.weather_report
+    data: {}
+```
+
+| `action`         | Other keys                                   | What it does                                        |
+| ---------------- | -------------------------------------------- | --------------------------------------------------- |
+| `perform-action` | `perform_action`, optional `target`, `data`  | Runs a Home Assistant action, e.g. `light.toggle`.  |
+| `more-info`      | optional `entity` (defaults to the weather entity) | Opens the entity's more-info dialog.          |
+| `navigate`       | `navigation_path`                            | Goes to another dashboard or view, e.g. `/lovelace/weather`. |
+| `url`            | `url_path`                                   | Opens a web page in a new tab.                      |
+| `none`           |                                              | Does nothing.                                       |
+
+The older `call-service` / `service` / `service_data` names also work.
 
 The header is 56px tall, so a large time with the date underneath may not fit. If you hide the date, there is room for a bigger time.
 
