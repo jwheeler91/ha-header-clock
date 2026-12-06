@@ -12,6 +12,9 @@
  *
  *   header_clock:
  *     date_format: "dddd Do MMMM"
+ *     show_date: true        # false shows the time only
+ *     time_font_size: 22     # px, or any CSS size such as "1.5rem"
+ *     date_font_size: 13
  */
 
 const VERSION = "0.0.1";
@@ -171,6 +174,26 @@ function ensureStyle(root) {
   root.appendChild(style);
 }
 
+/** A font size option as CSS: numbers are pixels, strings are used as-is. */
+function cssSize(value) {
+  if (typeof value === "number" && value > 0) return `${value}px`;
+  if (typeof value === "string") return value.trim();
+  return "";
+}
+
+/** Apply the size and visibility options, touching the DOM only on change. */
+function applyAppearance(clock, timeEl, dateEl, config) {
+  const timeSize = cssSize(config.time_font_size);
+  const dateSize = cssSize(config.date_font_size);
+  const showDate = config.show_date !== false;
+  const key = JSON.stringify([timeSize, dateSize, showDate]);
+  if (clock.dataset.appearance === key) return;
+  clock.dataset.appearance = key;
+  timeEl.style.fontSize = timeSize;
+  dateEl.style.fontSize = dateSize;
+  dateEl.hidden = !showDate;
+}
+
 let cachedFormatKey = null;
 let cachedFormatters = null;
 
@@ -208,13 +231,17 @@ function tick() {
     cachedFormatters = formatters(hass, config);
   }
 
-  const now = new Date();
-  const time = cachedFormatters.time.format(now);
-  const date = cachedFormatters.date.format(now);
   const timeEl = clock.querySelector(".time");
   const dateEl = clock.querySelector(".date");
+  applyAppearance(clock, timeEl, dateEl, config);
+
+  const now = new Date();
+  const time = cachedFormatters.time.format(now);
   if (timeEl.textContent !== time) timeEl.textContent = time;
-  if (dateEl.textContent !== date) dateEl.textContent = date;
+  if (!dateEl.hidden) {
+    const date = cachedFormatters.date.format(now);
+    if (dateEl.textContent !== date) dateEl.textContent = date;
+  }
 }
 
 // A once-a-second check keeps the time current and re-attaches the clock

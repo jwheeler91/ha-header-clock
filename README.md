@@ -36,14 +36,23 @@ To turn it off, remove the key or set `header_clock: false`.
 
 ## Options
 
-| Option        | Default                    | Description                         |
-| ------------- | -------------------------- | ----------------------------------- |
-| `date_format` | your language's short date | Token pattern for the date line.    |
+| Option           | Default                    | Description                                   |
+| ---------------- | -------------------------- | --------------------------------------------- |
+| `date_format`    | your language's short date | Token pattern for the date line.              |
+| `show_date`      | `true`                     | Set to `false` to show only the time.         |
+| `time_font_size` | `22px`                     | Size of the time. A number means pixels.      |
+| `date_font_size` | `13px`                     | Size of the date. A number means pixels.      |
+
+Font sizes can be a number (`24`) or any CSS size (`"1.5rem"`, `"24px"`).
 
 ```yaml
 header_clock:
   date_format: "dddd Do MMMM"   # Sunday 6th December
+  time_font_size: 26
+  date_font_size: 14
 ```
+
+The header is 56px tall, so a large time with the date underneath may not fit. If you hide the date, there is room for a bigger time.
 
 ### Date format tokens
 
